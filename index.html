@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Оперативний центр ДСНС | Система управління</title>
+    <!-- Font Awesome 6 (Free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono for tech feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+            font-family: 'Inter', sans-serif;
+            color: #eef2ff;
+            padding: 20px;
+            line-height: 1.4;
+        }
+
+        /* military dashboard container */
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* glassmorphism + military style */
+        .glass-card {
+            background: rgba(10, 20, 35, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(220, 60, 50, 0.35);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            transition: all 0.2s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 80, 60, 0.6);
+            box-shadow: 0 12px 28px -8px rgba(200, 40, 30, 0.2);
+        }
+
+        /* typography */
+        h1, h2, h3 {
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #0a121f;
+            padding: 6px 14px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border-left: 3px solid;
+        }
+
+        /* pulse animation for active codes */
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(220, 60, 50, 0.6); border-color: #dc3c32; }
+            70% { box-shadow: 0 0 0 8px rgba(220, 60, 50, 0); border-color: #ff5a4a; }
+            100% { box-shadow: 0 0 0 0 rgba(220, 60, 50, 0); }
+        }
+
+        @keyframes blink-warning {
+            0% { opacity: 1; text-shadow: 0 0 2px #ffaa33; }
+            50% { opacity: 0.7; text-shadow: 0 0 8px #ff5533; }
+            100% { opacity: 1; }
+        }
+
+        .active-critical {
+            animation: pulse-red 1.5s infinite;
+            background: rgba(220, 60, 50, 0.25);
+        }
+
+        .blink-text {
+            animation: blink-warning 1s infinite;
+            font-weight: bold;
+        }
+
+        /* code cards grid */
+        .codes-grid, .subunits-grid, .tencodes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 18px;
+            margin-top: 12px;
+        }
+
+        .code-card {
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 20px;
+            padding: 16px;
+            border-left: 5px solid;
+            transition: transform 0.1s ease;
+            cursor: pointer;
+        }
+
+        .code-card:hover {
+            transform: translateY(-3px);
+            background: rgba(20, 35, 55, 0.8);
+        }
+
+        .status-light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            box-shadow: 0 0 4px currentColor;
+        }
+
+        /* tables */
+        .work-schedule {
+            background: rgba(0,0,0,0.5);
+            border-radius: 20px;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .work-schedule table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .work-schedule th, .work-schedule td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .highlight-red {
+            background: rgba(220, 60, 50, 0.2);
+            color: #ff9f8f;
+            font-weight: 600;
+        }
+
+        /* alert timers */
+        .alert-timer {
+            background: #0e0b1a;
+            border-radius: 18px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #dc3c32;
+            margin-bottom: 12px;
+        }
+
+        /* vehicle 3d hover effect */
+        .vehicle-card {
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 24px;
+            padding: 18px;
+            transition: all 0.25s ease;
+            transform-style: preserve-3d;
+            perspective: 800px;
+        }
+
+        .vehicle-card:hover {
+            transform: rotateX(4deg) rotateY(6deg) scale(1.02);
+            background: rgba(25, 45, 65, 0.85);
+            border-color: #ff5a4a;
+        }
+
+        .status-available {
+            color: #4cd964;
+            font-weight: 600;
+        }
+
+        /* sidebar nav */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: rgba(5, 10, 20, 0.95);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid #dc3c3240;
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+            z-index: 1000;
+            padding: 24px 16px;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 12px 16px;
+            color: #ddd;
+            text-decoration: none;
+            border-radius: 16px;
+            margin-bottom: 8px;
+            transition: 0.1s;
+        }
+
+        .sidebar a:hover {
+            background: #dc3c3220;
+            color: white;
+            border-left: 3px solid #dc3c32;
+        }
+
+        .menu-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: #dc3c32dd;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            padding: 6px 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            z-index: 1001;
+            backdrop-filter: blur(8px);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            .menu-toggle {
+                position: fixed;
+                top: 12px;
+                left: 12px;
+            }
+            .sidebar {
+                width: 240px;
+            }
+        }
+
+        .main-content {
+            transition: margin 0.2s;
+        }
+
+        /* rule panel */
+        .rule-panel {
+            background: #070b14;
+            border-radius: 24px;
+            padding: 20px;
+            border-left: 6px solid #dc3c32;
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #dc3c32;
+            border-radius: 6px;
+        }
+
+        button, .interactive {
+            cursor: pointer;
+        }
+
+        i.icon-fix {
+            width: 28px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+<div class="sidebar" id="sidebar">
+    <div style="margin-bottom: 30px; display: flex; align-items: center; gap: 12px;">
+        <i class="fas fa-shield-haltered" style="font-size: 32px; color:#dc3c32;"></i>
+        <span style="font-weight: bold;">ДСНС<br>МЕНЮ</span>
+    </div>
+    <a href="#dashboard-main"><i class="fas fa-tachometer-alt icon-fix"></i> Головна панель</a>
+    <a href="#codes-section"><i class="fas fa-code-branch icon-fix"></i> Система кодів</a>
+    <a href="#tencodes-section"><i class="fas fa-walkie-talkie icon-fix"></i> Тен-коди</a>
+    <a href="#subunits"><i class="fas fa-building icon-fix"></i> Підрозділи</a>
+    <a href="#schedule"><i class="fas fa-calendar-alt icon-fix"></i> Графік</a>
+    <a href="#alerts"><i class="fas fa-exclamation-triangle icon-fix"></i> Спецподії</a>
+    <a href="#rules"><i class="fas fa-gavel icon-fix"></i> Субординація</a>
+    <a href="#voice"><i class="fas fa-microphone-alt icon-fix"></i> Фразовий стиль</a>
+    <a href="#fleet"><i class="fas fa-truck icon-fix"></i> Автопарк</a>
+    <a href="#rank"><i class="fas fa-chevron-up icon-fix"></i> Рангова система</a>
+</div>
+
+<div class="dashboard main-content" id="dashboard-main">
+    <!-- HEADER -->
+    <div class="glass-card" style="padding: 16px 24px; margin-bottom: 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <i class="fas fa-fire-extinguisher" style="font-size: 36px; color:#dc3c32;"></i>
+                <div><h2 style="font-size: 1.5rem;">Оперативний центр ДСНС</h2><small>Внутрішня система управління</small></div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+            <div class="status-badge" style="border-left-color: #2ecc71;"><span class="status-light" style="background:#2ecc71;"></span> Статус системи: <strong>АКТИВНИЙ</strong></div>
+            <div><i class="far fa-clock"></i> <span id="currentDateTime"></span></div>
+            <div><i class="fas fa-search"></i> <input type="text" placeholder="Швидкий пошук..." style="background:#111c2c; border:1px solid #dc3c3240; border-radius:40px; padding:8px 14px; color:white;"></div>
+        </div>
+    </div>
+
+<!-- КОДИ (основні) -->
+    <section id="codes-section">
+        <h2 style="display: flex; align-items: center; gap: 12px;"><i class="fas fa-shield-virus"></i> 🔵 Загальні коди стану</h2>
+        <div class="codes-grid" id="mainCodesGrid"></div>
+    </section>
+
+    <!-- ТЕН-КОДИ: патруль + надзвичайні -->
+    <section id="tencodes-section" style="margin-top: 36px;">
+        <h2><i class="fas fa-waveform"></i> ⚠️ Тен-коди патруля / НС</h2>
+        <div class="tencodes-grid" id="patrolCodesGrid"></div>
+        <div style="margin-top: 20px;"><h3>☢️ Надзвичайні ситуації</h3><div class="codes-grid" id="emergencyCodesGrid"></div></div>
+    </section>
+
+    <!-- Підрозділи GRID -->
+    <section id="subunits" style="margin-top: 42px;">
+        <h2><i class="fas fa-people-arrows"></i> 🏢 Підрозділи ДСНС</h2>
+        <div class="subunits-grid" id="subunitsGrid"></div>
+    </section>
+
+    <!-- Графік роботи -->
+    <section id="schedule" style="margin-top: 42px;">
+        <h2><i class="fas fa-hourglass-half"></i> ⏱ Графік роботи особового складу</h2>
+        <div class="work-schedule glass-card">
+            <table>
+                <thead><tr><th>День тижня</th><th>Робочі години</th><th>Перерва</th></tr></thead>
+                <tbody>
+                    <tr><td>Понеділок – Субота</td><td>9:00 – 21:00</td><td>13:00 – 14:00</td></tr>
+                    <tr class="highlight-red"><td>Неділя</td><td>09:00 – 20:00</td><td>13:00 – 14:00</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Спеціальні події (тривоги) -->
+    <section id="alerts" style="margin-top: 42px;">
+        <h2><i class="fas fa-bell"></i> 🔥 Спеціальні події — Таймери тривог</h2>
+        <div id="alertsContainer" style="display: flex; flex-wrap: wrap; gap: 20px;"></div>
+    </section>
+
+    <!-- Субординація -->
+    <section id="rules" style="margin-top: 42px;">
+        <div class="rule-panel">
+            <h3 style="color:#ff6b5b;"><i class="fas fa-balance-scale"></i> СУБОРДИНАЦІЯ (Інструктаж)</h3>
+            <p style="margin-top: 12px;">🔹 Дотримання військової ієрархії та статуту — обов'язок кожного співробітника.<br>
+            🔹 Накази вищого керівництва виконуються негайно та беззаперечно.<br>
+            🔹 <span style="color:#dc3c32; font-weight: bold;">Субординацію має дотримуватись кожний співробітник!</span> Порушення тягне за собою дисциплінарну відповідальність.<br>
+            🔹 Доповіді за ланцюгом: рядовий → сержант → офіцер.</p>
+        </div>
+    </section>
+
+<!-- Офіційні фрази voice style -->
+    <section id="voice" style="margin-top: 32px;">
+        <h2><i class="fas fa-comment-dots"></i> 🗣 Система мовного стилю (чат/радіо)</h2>
+        <div class="glass-card" style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap: 12px;">
+            <div>“Добрий день” → <strong>“Бажаю здоров’я”</strong></div><div>“Так” → <strong>“Саме так”</strong></div>
+            <div>“Ні” → <strong>“Ніяк ні”</strong></div><div>“Можна” → <strong>“Дозвольте”</strong></div>
+            <div>“Не знаю” → <strong>“Не володію інформацією”</strong></div><div>“Добре” → <strong>“Слухаюсь”</strong></div>
+            <div>“Що у вас там” → <strong>“Доповісти обстановку”</strong></div><div>“Спасибі” → <strong>“Дякую”</strong></div>
+            <div>“Робити” → <strong>“Виконувати”</strong></div>
+        </div>
+    </section>
+
+    <!-- Автопарк 3D картки -->
+    <section id="fleet" style="margin-top: 42px;">
+        <h2><i class="fas fa-car-side"></i> 🚒 Автопарк ДСНС (3D-ефект)</h2>
+        <div id="fleetGrid" class="codes-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px,1fr));"></div>
+    </section>
+
+    <!-- Рангова система -->
+    <section id="rank" style="margin-top: 42px; margin-bottom: 40px;">
+        <h2><i class="fas fa-medal"></i> 🎖 Система підвищення рангу (НАЦЗПК)</h2>
+        <div class="glass-card" style="padding: 20px;">
+            <ul style="list-style-type: none;">
+                <li>🔹 <strong>Рядовий [1] → Сержант [2]</strong>: тест Google Forms, Discord роль, Telegram група + доказ.</li>
+                <li>🔹 <strong>Сержант [2] → Старшина [3]</strong>: іспити (вогнегасники, стройовий статут, ФІЗО, присяга).</li>
+                <li>🔹 <strong>Старшина [3] → Прапорщик [4]</strong>: оперативність, автопарк, 5 викликів, система паркування.</li>
+            </ul>
+            <div style="margin-top: 16px; background:#0e1622; border-radius: 28px; padding: 12px; text-align:center;">⭐ Поточний ранг: <span id="demoRank">Рядовий</span> | <button id="promoMockBtn" style="background:#dc3c32; border:none; padding:6px 16px; border-radius: 40px;">Демо-підвищення (тест)</button></div>
+        </div>
+    </section>
+</div>
+
+<script>
+    // Data definitions
+    const mainCodes = [
+        { name: "Код 1", desc: "Стабільний стан", color: "#2ecc71", status: "green", active: false },
+        { name: "Код 2", desc: "Підозрювана людина біля/на території", color: "#f1c40f", status: "yellow", active: false },
+        { name: "Код 3", desc: "Підозріла особа на території", color: "#e67e22", status: "orange", active: false },
+        { name: "Код 4", desc: "Напад на ДСНС/працівника", color: "#dc3c32", status: "red", active: true, pulse: true },
+        { name: "Код 5", desc: "Збір особового складу (парковка/коридор)", color: "#8e44ad", status: "purple", active: false },
+        { name: "Код 6", desc: "Збір офіцерського складу", color: "#2980b9", status: "blue", active: false }
+    ];
+
+const patrolTenCodes = [
+        { code: "20-1", desc: "Виїхав в патруль", color: "#3498db" },{ code: "20-2", desc: "Продовжую патруль", color: "#1abc9c" },
+        { code: "20-3", desc: "Завершив патруль", color: "#95a5a6" },{ code: "5-1", desc: "Виїхав на виклик", color: "#e67e22" },
+        { code: "5-2", desc: "Повертаюсь з виклику", color: "#f39c12" },{ code: "3-1", desc: "Виїхав на розмінування", color: "#c0392b" },
+        { code: "3-2", desc: "Повертаюсь з розмінування", color: "#16a085" }
+    ];
+    const emergencyTen = [
+        { code: "69-69", desc: "Радіаційна ситуація на ЧАЕС", color: "#dc3c32", pulse: true },{ code: "66-66", desc: "Пожежа на складі ЗСУ", color: "#e67e22", pulse: true }
+    ];
+    const subunits = [
+        { name:"НАЦЗПК", desc:"навчально-координаційний центр" },{ name:"ДПРЧ №51", desc:"пожежно-рятувальна частина" },
+        { name:"АРЗ СП", desc:"аварійно-рятувальний загін спецпризначення" },{ name:"Піротехнічний підрозділ", desc:"розмінування" },
+        { name:"РХЗ", desc:"радіаційний та хімічний захист" },{ name:"Водолазно-рятувальна служба", desc:"підводні операції" },
+        { name:"ОКЦ", desc:"оперативно-координаційний центр" }
+    ];
+    const vehicles = [
+        { name:"Спартан", type:"Броньований рятувальний", specs:"6x6, броня класу B6", status:"Доступний" },
+        { name:"Ford Ranger", type:"Оперативний службовий", specs:"4x4, 2.0 л дизель", status:"Доступний" },
+        { name:"SHERP", type:"Всюдихід", specs:"AMG, 44" , status:"Резерв" },
+        { name:"Mercedes-Benz Atego", type:"Пожежний автомобіль", specs:"цистерна 3000л", status:"Доступний" },
+        { name:"Scania", type:"Пожежна вантажівка", specs:"P series, насос", status:"Доступний" },
+        { name:"Haval 2.0 GDI T", type:"Оперативний SUV", specs:"4x4, 190 к.с.", status:"Виїхав" },
+        { name:"Airbus H135", type:"Вертоліт", specs:"евакуація/патруль", status:"Готовність 15хв" }
+    ];
+
+    function buildCodeCards(containerId, items, isEmergency = false) {
+        const container = document.getElementById(containerId);
+        if(!container) return;
+        container.innerHTML = '';
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'code-card';
+            card.style.borderLeftColor = item.color;
+            if(item.pulse) card.classList.add('active-critical');
+            const statusLight = `<span class="status-light" style="background:${item.color}; box-shadow:0 0 6px ${item.color};"></span>`;
+            let activeBadge = '';
+            if(item.pulse) activeBadge = '<span style="background:#dc3c32; border-radius:20px; padding:2px 8px; font-size:10px; margin-left:8px;">АКТИВНИЙ</span>';
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between;"><h3>${item.code || item.name} ${activeBadge}</h3> ${statusLight}</div>
+                <p style="margin: 8px 0 0; opacity:0.8;">${item.desc}</p>
+                <div style="font-size:12px; margin-top:8px;">${item.specs ? item.specs : ''}</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function buildSubunits() {
+        const grid = document.getElementById('subunitsGrid');
+        grid.innerHTML = subunits.map(s => `<div class="glass-card" style="padding:18px;"><i class="fas fa-hard-hat" style="font-size:28px; margin-right:12px;"></i><strong>${s.name}</strong><br><small>${s.desc}</small></div>`).join('');
+    }
+
+function buildFleet() {
+        const fleetDiv = document.getElementById('fleetGrid');
+        fleetDiv.innerHTML = vehicles.map(v => `<div class="vehicle-card"><div><i class="fas fa-truck-monster" style="font-size:32px; margin-bottom:8px; display:block;"></i><h3>${v.name}</h3><p>${v.type}</p><p style="font-size:12px;">${v.specs}</p><span class="status-available">✓ ${v.status}</span></div></div>`).join('');
+    }
+
+    // alerts - timetable with blink UI
+    const fireTimes = ["19:30", "20:00", "20:30"];
+    const radTimes = ["17:00", "17:30", "18:00", "18:30"];
+    function buildAlerts() {
+        const alertBox = document.getElementById('alertsContainer');
+        alertBox.innerHTML = `
+            <div style="flex:1; min-width:200px;" class="glass-card" style="padding:20px;">
+                <h3 style="color:#ff7043;">🔥 Пожежі (Військова частина)</h3>
+                ${fireTimes.map(t => `<div class="alert-timer"><span><i class="fas fa-fire"></i> ${t}</span> <span class="blink-text">АКТИВНИЙ ТРИВОГА</span></div>`).join('')}
+            </div>
+            <div style="flex:1; min-width:200px;" class="glass-card" style="padding:20px;">
+                <h3 style="color:#ff8c5a;">☢️ Радіаційний витік (ЧАЕС)</h3>
+                ${radTimes.map(t => `<div class="alert-timer"><span><i class="fas fa-radiation"></i> ${t}</span> <span class="blink-text">КРИТИЧНИЙ РІВЕНЬ</span></div>`).join('')}
+            </div>
+        `;
+    }
+
+    function updateDateTime() {
+        const now = new Date();
+        const formatted = now.toLocaleString('uk-UA', { hour12: false });
+        document.getElementById('currentDateTime').innerHTML = formatted;
+    }
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // demo rank system interactive
+    let rankLevel = 1;
+    const rankNames = {1:"Рядовий",2:"Сержант",3:"Старшина",4:"Прапорщик"};
+    document.getElementById('promoMockBtn')?.addEventListener('click',()=>{
+        if(rankLevel<4) rankLevel++;
+        document.getElementById('demoRank').innerText = rankNames[rankLevel];
+        alert(`Система підвищення: новий ранг ${rankNames[rankLevel]}. Виконайте вимоги НАЦЗПК для офіційного підвищення.`);
+    });
+
+    // sidebar toggle
+    const toggleBtn = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    toggleBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+    });
+    document.querySelectorAll('.sidebar a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            sidebar.classList.remove('open');
+        });
+    });
+
+    // render all
+    buildCodeCards('mainCodesGrid', mainCodes);
+    buildCodeCards('patrolCodesGrid', patrolTenCodes);
+    buildCodeCards('emergencyCodesGrid', emergencyTen, true);
+    buildSubunits();
+    buildFleet();
+    buildAlerts();
+
+    // Additional: hover live status for codes simulation ( pulse for active code4 already )
+    // add click-to-simulate toggle? Not required but improves UX.
+    // also extra indicator for ten-codes 69-69 always blinking via active-critical class
+    document.querySelectorAll('.code-card').forEach(card => {
+        card.addEventListener('click', () => {
+            // minor feedback
+            console.log("Код активовано в інтерфейсі");
+        });
+    });
+</script>
+</body>
+</html>
+```
